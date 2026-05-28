@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predimensionamiento de Cerchas de Acero C150</title>
+    <!-- Chart.js for professional graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --secondary-color: #f8f9fa;
+            --accent-color: #17a2b8;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --text-dark: #343a40;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #e9ecef;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        /* Header */
+        header {
+            grid-column: 1 / -1;
+            background: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            border-bottom: 4px solid var(--primary-color);
+        }
+
+        h1 { margin: 0; color: var(--primary-color); font-size: 1.8rem; }
+        p.subtitle { margin: 5px 0 0; color: #6c757d; }
+
+        /* Cards */
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        h2 { font-size: 1.4rem; margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; color: var(--text-dark); }
+
+        /* Form Styling */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .helper-text { font-size: 0.8rem; color: #6c757d; margin-top: 2px; }
+
+        button#calculateBtn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        button#calculateBtn:hover { background-color: #004494; }
+
+        /* Results Section */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-card {
+            background: var(--secondary-color);
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .result-card h3 { margin: 0 0 10px; font-size: 1.1rem; color: var(--primary-color); }
+        .result-item { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.95rem; }
+        .result-value { font-weight: bold; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: white;
+        }
+        .status-pass { background-color: var(--success-color); }
+        .status-fail { background-color: var(--danger-color); }
+
+        /* Formula Display */
+        .formula-box {
+            background: #f1f3f5;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            border: 1px solid #dee2e6;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Predimensionamiento de Cerchas de Acero</h1>
+        <p class="subtitle">Verificación de Perfiles C150x50 con diferentes espesores</p>
+    </header>
+
+    <!-- Input Section -->
+    <div class="card">
+        <h2>Datos de Entrada</h2>
+        <form id="trussForm">
+            <div class="form-group">
+                <label for="loadQ">Carga Uniforme (q)</label>
+                <input type="number" id="loadQ" step="0.1" value="100" required>
+                <div class="helper-text">kg/m (Techo ligero: 50-100, Piso: 150-250)</div>
+            </div>
+
+            <div class="form-group">
+                <label for="beamL">Longitud de la Viga (L)</label>
+                <input type="number" id="beamL" step="0.1" value="6" required>
+                <div class="helper-text">metros (Pequeña: 2-4m, Media: 4-8m)</div>
+            </div>
+
+            <div class="form-group">
+                <label for="spacingD">Distancia entre Perfiles (d)</label>
+                <input type="number" id="spacingD" step="1" value="60" required>
+                <div class="helper-text">cm (Techo: 40-60cm, Estructura: 100-200cm)</div>
+            </div>
+
+            <div class="form-group">
+                <label for="profileW">Ancho del Perfil (w)</label>
+                <input type="number" id="profileW" step="1" value="50" readonly>
+                <div class="helper-text">mm (Fijo para serie C150x50)</div>
+            </div>
+
+            <button type="button" id="calculateBtn" onclick="calculateTruss()">Calcular y Verificar</button>
+        </form>
+
+        <div class="formula-box">
+            <strong>Fórmula de Inercia Utilizada:</strong><br>
+            I = [ (0.01582·w + 1.4037)·d² - 0.00304·d + (0.07560·w + 21.828) ] × <br>
+            [ -0.004375·esp² + 0.3295·esp + 0.004543 ]
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="card">
+        <h2>Resultados del Análisis</h2>
+        
+        <div class="results-grid" id="resultsContainer">
+            <!-- Results will be injected here by JS -->
+            <div style="grid-column: 1/-1; text-align: center; color: #6c757d;">
+                Ingrese los datos y presione Calcular
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="inertiaChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let inertiaChartInstance = null;
+
+    // Constants for Steel
+    const E_STEEL = 2100000; // kg/cm² (Approx 210 GPa)
+
+    function calculateTruss() {
+        // 1. Get Inputs
+        const q_kgm = parseFloat(document.getElementById('loadQ').value);
+        const L_m = parseFloat(document.getElementById('beamL').value);
+        const d_cm = parseFloat(document.getElementById('spacingD').value);
+        const w_mm = parseFloat(document.getElementById('profileW').value);
+
+        if (!q_kgm || !L_m || !d_cm) {
+            alert("Por favor complete todos los campos correctamente.");
+            return;
+        }
+
+        // 2. Convert Units for Calculation
+        // Load q needs to be in kg/cm for deflection formula usually, or consistent units.
+        // Let's work in kg and cm.
+        const q_kgcm = q_kgm / 100; 
+        const L_cm = L_m * 100;
+        
+        // Profiles to test
+        const profiles = [
+            { name: "C150x50x2", esp: 2 },
+            { name: "C150x50x3", esp: 3 },
+            { name: "C150x50x4", esp: 4 }
+        ];
+
+        const resultsData = [];
+
+        // 3. Calculate for each profile
+        profiles.forEach(profile => {
+            const esp = profile.esp;
+            
+            // Calculate Inertia using the provided empirical formula
+            // Note: The formula in the file uses 'd' (spacing) and 'w' (width) and 'esp' (thickness)
+            // It seems to be a specific regression formula for this context.
+            
+            // Part 1: Base Component (depends on spacing d and width w)
+            // I_base = (0.01582*w + 1.4037)(d²) - 0.00304*d + (0.07560*w + 21.828)
+            const term1 = (0.01582 * w_mm + 1.4037) * Math.pow(d_cm, 2);
+            const term2 = -0.00304 * d_cm;
+            const term3 = (0.07560 * w_mm + 21.828);
+            const I_base = term1 + term2 + term3;
+
+            // Part 2: Thickness Factor
+            // F_esp = -0.004375*(esp²) + 0.3295*esp + 0.004543
+            const F_esp = -0.004375 * Math.pow(esp, 2) + 0.3295 * esp + 0.004543;
+
+            // Total Inertia in cm^4 (Assuming formula outputs cm4 based on inputs)
+            const I_cm4 = I_base * F_esp;
+
+            // Calculate Deflection (Delta) for Simply Supported Beam with Uniform Load
+            // Delta = (5 * q * L^4) / (384 * E * I)
+            // q in kg/cm, L in cm, E in kg/cm², I in cm⁴ -> Result in cm
+            const delta_cm = (5 * q_kgcm * Math.pow(L_cm, 4)) / (384 * E_STEEL * I_cm4);
+            const delta_mm = delta_cm * 10;
+
+            // Check Limit L/360
+            const limit_cm = L_cm / 360;
+            const limit_mm = limit_cm * 10;
+            const passes = delta_mm <= limit_mm;
+
+            resultsData.push({
+                name: profile.name,
+                esp: esp,
+                inertia: I_cm4.toFixed(2),
+                deflection: delta_mm.toFixed(2),
+                limit: limit_mm.toFixed(2),
+                passes: passes
+            });
+        });
+
+        // 4. Update UI
+        updateResultsTable(resultsData);
+        updateChart(resultsData);
+    }
+
+    function updateResultsTable(data) {
+        const container = document.getElementById('resultsContainer');
+        container.innerHTML = '';
+
+        data.forEach(item => {
+            const statusClass = item.passes ? 'status-pass' : 'status-fail';
+            const statusText = item.passes ? 'CUMPLE L/360' : 'NO CUMPLE';
+
+            const html = `
+                <div class="result-card">
+                    <h3>${item.name}</h3>
+                    <div class="result-item">
+                        <span>Inercia (I):</span>
+                        <span class="result-value">${item.inertia} cm⁴</span>
+                    </div>
+                    <div class="result-item">
+                        <span>Flecha Máx:</span>
+                        <span class="result-value">${item.deflection} mm</span>
+                    </div>
+                    <div class="result-item">
+                        <span>Límite (L/360):</span>
+                        <span class="result-value">${item.limit} mm</span>
+                    </div>
+                    <div style="margin-top: 10px; text-align: right;">
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    function updateChart(data) {
+        const ctx = document.getElementById('inertiaChart').getContext('2d');
+        
+        const labels = data.map(d => d.name);
+        const inertiaValues = data.map(d => parseFloat(d.inertia));
+        const colors = data.map(d => d.passes ? '#28a745' : '#dc3545');
+
+        if (inertiaChartInstance) {
+            inertiaChartInstance.destroy();
+        }
+
+        inertiaChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Inercia (cm⁴)',
+                    data: inertiaValues,
+                    backgroundColor: colors,
+                    borderColor: colors.map(c => c === '#28a745' ? '#1e7e34' : '#bd2130'),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Inercia (cm⁴)'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                const index = context.dataIndex;
+                                return `Flecha: ${data[index].deflection} mm`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Initial calculation on load
+    window.onload = calculateTruss;
+</script>
+
+</body>
+</html>
